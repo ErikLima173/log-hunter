@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
 
     if not alertas:
-        print("nenhum alerta. 🐾 tudo tranquilo por aqui.")
+        print("nenhum alerta. tudo tranquilo por aqui.")
         return 0
 
     print(f"{len(alertas)} alerta(s):\n")

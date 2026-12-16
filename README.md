@@ -1,4 +1,4 @@
-<h1 align="center">🐾 log-hunter</h1>
+<h1 align="center">🔎 log-hunter</h1>
 
 <p align="center">
   Procura sinais de ataque em logs de autenticação do Linux (<code>auth.log</code> / <code>secure</code>)<br />
