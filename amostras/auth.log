@@ -1,0 +1,28 @@
+Dec 16 02:10:01 web01 CRON[901]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 16 02:11:12 web01 sshd[1001]: Accepted publickey for erik from 192.0.2.10 port 50022 ssh2: ED25519 SHA256:abc123
+Dec 16 02:14:01 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52144 ssh2
+Dec 16 02:14:04 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52146 ssh2
+Dec 16 02:14:07 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52150 ssh2
+Dec 16 02:14:10 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52152 ssh2
+Dec 16 02:14:13 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52160 ssh2
+Dec 16 02:14:16 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52161 ssh2
+Dec 16 02:14:19 web01 sshd[1102]: Failed password for root from 203.0.113.42 port 52170 ssh2
+Dec 16 02:20:30 web01 sshd[1210]: Invalid user admin from 198.51.100.7 port 40001
+Dec 16 02:20:31 web01 sshd[1210]: Failed password for invalid user admin from 198.51.100.7 port 40001 ssh2
+Dec 16 02:20:40 web01 sshd[1211]: Invalid user test from 198.51.100.7 port 40003
+Dec 16 02:20:41 web01 sshd[1211]: Failed password for invalid user test from 198.51.100.7 port 40003 ssh2
+Dec 16 02:20:55 web01 sshd[1212]: Invalid user oracle from 198.51.100.7 port 40007
+Dec 16 02:20:56 web01 sshd[1212]: Failed password for invalid user oracle from 198.51.100.7 port 40007 ssh2
+Dec 16 02:21:20 web01 sshd[1213]: Invalid user ubuntu from 198.51.100.7 port 40011
+Dec 16 02:21:21 web01 sshd[1213]: Failed password for invalid user ubuntu from 198.51.100.7 port 40011 ssh2
+Dec 16 02:21:50 web01 sshd[1214]: Failed password for deploy from 198.51.100.7 port 40015 ssh2
+Dec 16 03:02:00 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33001 ssh2
+Dec 16 03:02:20 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33001 ssh2
+Dec 16 03:02:41 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33002 ssh2
+Dec 16 03:03:05 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33003 ssh2
+Dec 16 03:03:30 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33004 ssh2
+Dec 16 03:03:58 web01 sshd[1301]: Accepted password for deploy from 192.0.2.66 port 33005 ssh2
+Dec 16 03:05:12 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Dec 16 03:06:40 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/useradd -m suporte
+Dec 16 09:15:02 web01 sudo:     erik : TTY=pts/0 ; PWD=/home/erik ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 16 09:16:44 web01 sshd[1500]: Accepted publickey for erik from 192.0.2.10 port 50110 ssh2: ED25519 SHA256:abc123
