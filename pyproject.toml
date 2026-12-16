@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Procura sinais de ataque em logs de autenticação do Linux e aponta a técnica do MITRE ATT&CK."
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 authors = [{ name = "Erik Lima" }]
 
 [project.scripts]

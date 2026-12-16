@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/ErikLima173/log-hunter/actions/workflows/testes.yml"><img src="https://github.com/ErikLima173/log-hunter/actions/workflows/testes.yml/badge.svg" alt="testes" /></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-0D0D0D?logo=python&logoColor=E63946" alt="Python 3.9+" />
+  <img src="https://img.shields.io/badge/python-3.11%2B-0D0D0D?logo=python&logoColor=E63946" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/depend%C3%AAncias-nenhuma-0D0D0D" alt="sem dependências" />
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0D0D0D" alt="MIT" />
 </p>
@@ -30,7 +30,7 @@
 
 ## Como usar
 
-Só precisa de Python 3.9 ou mais novo. Não tem dependências.
+Só precisa de Python 3.11 ou mais novo. Não tem dependências.
 
 ```bash
 git clone https://github.com/ErikLima173/log-hunter.git
