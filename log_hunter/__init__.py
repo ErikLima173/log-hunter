@@ -1,3 +1,3 @@
-"""log-hunter: procura sinais de ataque em logs de autenticação do Linux."""
+"""log-hunter: hunts for signs of attack in Linux authentication logs."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

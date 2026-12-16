@@ -1,4 +1,4 @@
-"""Linha de comando: python -m log_hunter <arquivo> [opções]"""
+"""Command line: python -m log_hunter <file> [options]"""
 from __future__ import annotations
 
 import argparse
@@ -9,11 +9,11 @@ from collections import Counter
 from datetime import datetime, timedelta
 
 from . import __version__
-from .detectores import Config, analisar
-from .parser import ler_eventos
+from .detectors import Config, analyze
+from .parser import read_events
 
-CORES = {"CRÍTICO": "\033[1;97;41m", "ALTO": "\033[1;31m", "MÉDIO": "\033[33m", "BAIXO": "\033[36m"}
-CINZA, NEGRITO, FIM = "\033[90m", "\033[1m", "\033[0m"
+COLORS = {"CRITICAL": "\033[1;97;41m", "HIGH": "\033[1;31m", "MEDIUM": "\033[33m", "LOW": "\033[36m"}
+GREY, BOLD, RESET = "\033[90m", "\033[1m", "\033[0m"
 
 BANNER = r"""
   _                    _                 _
@@ -25,72 +25,72 @@ BANNER = r"""
 """
 
 
-def _cor(texto: str, cor: str, usar: bool) -> str:
-    return f"{cor}{texto}{FIM}" if usar else texto
+def _color(text: str, code: str, enabled: bool) -> str:
+    return f"{code}{text}{RESET}" if enabled else text
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="log-hunter",
-        description="Procura sinais de ataque em logs de autenticação do Linux (auth.log / secure).",
+        description="Hunts for signs of attack in Linux authentication logs (auth.log / secure).",
     )
-    p.add_argument("arquivo", help="caminho do log, ou - para ler da entrada padrão")
-    p.add_argument("--json", action="store_true", help="saída em JSON (para usar em outras ferramentas)")
-    p.add_argument("--ano", type=int, default=datetime.now().year,
-                   help="ano dos eventos, para logs sem ano na data (padrão: ano atual)")
-    p.add_argument("--limiar", type=int, default=5, help="falhas do mesmo IP para alertar (padrão: 5)")
-    p.add_argument("--janela", type=int, default=60, help="janela de tempo da força bruta, em segundos (padrão: 60)")
-    p.add_argument("--sem-cor", action="store_true", help="desliga as cores do terminal")
-    p.add_argument("--falhar-com-alertas", action="store_true",
-                   help="sai com código 1 se houver alerta (útil em scripts e CI)")
+    p.add_argument("file", help="path to the log, or - to read from standard input")
+    p.add_argument("--json", action="store_true", help="JSON output (to feed other tools)")
+    p.add_argument("--year", type=int, default=datetime.now().year,
+                   help="year of the events, for logs without a year in the timestamp (default: current year)")
+    p.add_argument("--threshold", type=int, default=5, help="failures from one IP before alerting (default: 5)")
+    p.add_argument("--window", type=int, default=60, help="brute force time window, in seconds (default: 60)")
+    p.add_argument("--no-color", action="store_true", help="disable terminal colors")
+    p.add_argument("--fail-on-alerts", action="store_true",
+                   help="exit with code 1 if there is any alert (useful in scripts and CI)")
     p.add_argument("--version", action="version", version=f"log-hunter {__version__}")
     a = p.parse_args(argv)
 
-    if a.arquivo == "-":
-        linhas = sys.stdin.readlines()
+    if a.file == "-":
+        lines = sys.stdin.readlines()
     else:
-        with open(a.arquivo, encoding="utf-8", errors="replace") as f:
-            linhas = f.readlines()
+        with open(a.file, encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
 
-    eventos = list(ler_eventos(linhas, a.ano))
-    cfg = Config(limiar_falhas=a.limiar, janela=timedelta(seconds=a.janela))
-    alertas = analisar(eventos, cfg)
+    events = list(read_events(lines, a.year))
+    cfg = Config(failure_threshold=a.threshold, window=timedelta(seconds=a.window))
+    alerts = analyze(events, cfg)
 
     if a.json:
         json.dump({
-            "linhas": len(linhas),
-            "eventos": len(eventos),
-            "alertas": [al.como_dict() for al in alertas],
+            "lines": len(lines),
+            "events": len(events),
+            "alerts": [al.as_dict() for al in alerts],
         }, sys.stdout, ensure_ascii=False, indent=2)
         print()
-        return 1 if (a.falhar_com_alertas and alertas) else 0
+        return 1 if (a.fail_on_alerts and alerts) else 0
 
-    cor = not a.sem_cor and sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
-    print(_cor(BANNER, "\033[31m", cor))
-    tipos = Counter(e.tipo for e in eventos)
-    ips_falha = Counter(e.ip for e in eventos if e.tipo in ("falha", "usuario_invalido"))
-    print(f"{NEGRITO if cor else ''}resumo{FIM if cor else ''}  "
-          f"{len(linhas)} linhas · {len(eventos)} eventos · "
-          f"{tipos['falha']} falhas · {tipos['sucesso']} logins aceitos · {tipos['sudo']} usos de sudo")
-    if ips_falha:
-        top = ", ".join(f"{ip} ({n})" for ip, n in ips_falha.most_common(3))
-        print(_cor(f"        IPs com mais falhas: {top}", CINZA, cor))
+    color = not a.no_color and sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+    print(_color(BANNER, "\033[31m", color))
+    kinds = Counter(e.kind for e in events)
+    failing_ips = Counter(e.ip for e in events if e.kind in ("failed", "invalid_user"))
+    print(f"{BOLD if color else ''}summary{RESET if color else ''}  "
+          f"{len(lines)} lines · {len(events)} events · "
+          f"{kinds['failed']} failures · {kinds['accepted']} accepted logins · {kinds['sudo']} sudo uses")
+    if failing_ips:
+        top = ", ".join(f"{ip} ({n})" for ip, n in failing_ips.most_common(3))
+        print(_color(f"         top failing IPs: {top}", GREY, color))
     print()
 
-    if not alertas:
-        print("nenhum alerta. tudo tranquilo por aqui.")
+    if not alerts:
+        print("no alerts. all quiet.")
         return 0
 
-    print(f"{len(alertas)} alerta(s):\n")
-    for al in alertas:
-        sev = _cor(f" {al.severidade:<7} ", CORES[al.severidade], cor)
-        quando = al.primeiro.strftime("%d/%m %H:%M:%S") if al.primeiro else "-"
-        print(f"{sev} {al.titulo}  {_cor('[' + ', '.join(al.mitre) + ']', CINZA, cor)}")
-        print(f"          {quando} · ip {al.ip} · usuário {al.usuario}")
-        print(_cor(f"          {al.detalhe} · linhas {', '.join(map(str, al.linhas[:6]))}"
-                   f"{'…' if len(al.linhas) > 6 else ''}", CINZA, cor))
+    print(f"{len(alerts)} alert(s):\n")
+    for al in alerts:
+        sev = _color(f" {al.severity:<8} ", COLORS[al.severity], color)
+        when = al.first.strftime("%b %d %H:%M:%S") if al.first else "-"
+        print(f"{sev} {al.title}  {_color('[' + ', '.join(al.mitre) + ']', GREY, color)}")
+        print(f"           {when} · ip {al.ip} · user {al.user}")
+        print(_color(f"           {al.detail} · lines {', '.join(map(str, al.lines[:6]))}"
+                     f"{'…' if len(al.lines) > 6 else ''}", GREY, color))
         print()
-    return 1 if a.falhar_com_alertas else 0
+    return 1 if a.fail_on_alerts else 0
 
 
 if __name__ == "__main__":

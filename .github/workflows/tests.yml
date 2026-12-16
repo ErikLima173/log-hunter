@@ -1,11 +1,11 @@
-name: testes
+name: tests
 
 on:
   push:
   pull_request:
 
 jobs:
-  testes:
+  tests:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Rodar os testes
+      - name: Run the tests
         run: python -m unittest discover -s tests -t . -v
-      - name: Rodar na amostra
-        run: python -m log_hunter amostras/auth.log --sem-cor
+      - name: Run on the sample log
+        run: python -m log_hunter samples/auth.log --no-color

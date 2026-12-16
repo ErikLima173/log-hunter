@@ -1,8 +1,8 @@
-"""Leitura de logs de autenticação do Linux (auth.log / secure).
+"""Parsing of Linux authentication logs (auth.log / secure).
 
-Aceita os dois formatos de data mais comuns do rsyslog:
-- tradicional:  "Dec 16 02:14:07 servidor sshd[1234]: ..."
-- ISO 8601:     "2026-12-16T02:14:07.123456-03:00 servidor sshd[1234]: ..."
+Supports the two most common rsyslog timestamp formats:
+- traditional:  "Dec 16 02:14:07 server sshd[1234]: ..."
+- ISO 8601:     "2026-12-16T02:14:07.123456-03:00 server sshd[1234]: ..."
 """
 from __future__ import annotations
 
@@ -11,85 +11,83 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterable, Iterator, Optional
 
-MESES = {m: i for i, m in enumerate(
+MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], start=1)}
 
-RE_TRADICIONAL = re.compile(
-    r"^(?P<mes>[A-Z][a-z]{2})\s+(?P<dia>\d{1,2})\s+(?P<hora>\d{2}:\d{2}:\d{2})\s+"
-    r"(?P<host>\S+)\s+(?P<processo>[\w\-./]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<msg>.*)$"
+RE_TRADITIONAL = re.compile(
+    r"^(?P<month>[A-Z][a-z]{2})\s+(?P<day>\d{1,2})\s+(?P<time>\d{2}:\d{2}:\d{2})\s+"
+    r"(?P<host>\S+)\s+(?P<process>[\w\-./]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<msg>.*)$"
 )
 RE_ISO = re.compile(
-    r"^(?P<data>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\s+"
-    r"(?P<host>\S+)\s+(?P<processo>[\w\-./]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<msg>.*)$"
+    r"^(?P<date>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\s+"
+    r"(?P<host>\S+)\s+(?P<process>[\w\-./]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<msg>.*)$"
 )
 
-RE_FALHA = re.compile(
-    r"Failed (?:password|publickey) for (?:(?P<invalido>invalid user) )?(?P<usuario>\S*) "
+RE_FAILED = re.compile(
+    r"Failed (?:password|publickey) for (?:(?P<invalid>invalid user) )?(?P<user>\S*) "
     r"from (?P<ip>[\d.a-fA-F:]+) port \d+"
 )
-RE_SUCESSO = re.compile(
-    r"Accepted (?P<metodo>password|publickey|keyboard-interactive/pam) for (?P<usuario>\S+) "
+RE_ACCEPTED = re.compile(
+    r"Accepted (?P<method>password|publickey|keyboard-interactive/pam) for (?P<user>\S+) "
     r"from (?P<ip>[\d.a-fA-F:]+) port \d+"
 )
-RE_USUARIO_INVALIDO = re.compile(r"Invalid user (?P<usuario>\S*) from (?P<ip>[\d.a-fA-F:]+)")
-RE_SUDO = re.compile(
-    r"^\s*(?P<usuario>\S+) : .*?USER=(?P<alvo>\S+) ; COMMAND=(?P<comando>.+)$"
-)
+RE_INVALID_USER = re.compile(r"Invalid user (?P<user>\S*) from (?P<ip>[\d.a-fA-F:]+)")
+RE_SUDO = re.compile(r"^\s*(?P<user>\S+) : .*?USER=(?P<target>\S+) ; COMMAND=(?P<command>.+)$")
 
 
 @dataclass(frozen=True)
-class Evento:
-    """Um evento de autenticação já interpretado."""
+class Event:
+    """An authentication event, already parsed."""
 
-    quando: datetime
+    when: datetime
     host: str
-    tipo: str  # falha | sucesso | usuario_invalido | sudo
-    usuario: str
+    kind: str  # failed | accepted | invalid_user | sudo
+    user: str
     ip: Optional[str] = None
-    detalhe: str = ""
-    linha: int = 0
+    detail: str = ""
+    line: int = 0
 
 
-def _data(m: re.Match, ano: int) -> datetime:
-    if "data" in m.groupdict() and m.group("data"):
-        return datetime.fromisoformat(m.group("data"))
-    h, mi, s = (int(x) for x in m.group("hora").split(":"))
-    return datetime(ano, MESES[m.group("mes")], int(m.group("dia")), h, mi, s)
+def _timestamp(m: re.Match, year: int) -> datetime:
+    if "date" in m.groupdict() and m.group("date"):
+        return datetime.fromisoformat(m.group("date"))
+    h, mi, s = (int(x) for x in m.group("time").split(":"))
+    return datetime(year, MONTHS[m.group("month")], int(m.group("day")), h, mi, s)
 
 
-def interpretar_linha(texto: str, ano: int, numero: int = 0) -> Optional[Evento]:
-    """Transforma uma linha do log em Evento, ou devolve None se ela não interessa."""
-    m = RE_TRADICIONAL.match(texto) or RE_ISO.match(texto)
+def parse_line(text: str, year: int, number: int = 0) -> Optional[Event]:
+    """Turn one log line into an Event, or return None if the line is not relevant."""
+    m = RE_TRADITIONAL.match(text) or RE_ISO.match(text)
     if not m:
         return None
     try:
-        quando = _data(m, ano)
+        when = _timestamp(m, year)
     except (KeyError, ValueError):
         return None
-    host, processo, msg = m.group("host"), m.group("processo"), m.group("msg")
+    host, process, msg = m.group("host"), m.group("process"), m.group("msg")
 
-    if processo == "sudo":
+    if process == "sudo":
         s = RE_SUDO.match(msg)
         if s:
-            return Evento(quando, host, "sudo", s.group("usuario"), None,
-                          f'{s.group("alvo")}: {s.group("comando").strip()}', numero)
+            return Event(when, host, "sudo", s.group("user"), None,
+                         f'{s.group("target")}: {s.group("command").strip()}', number)
         return None
-    if not processo.startswith("sshd"):
+    if not process.startswith("sshd"):
         return None
 
-    if f := RE_FALHA.search(msg):
-        detalhe = "usuário inexistente" if f.group("invalido") else ""
-        return Evento(quando, host, "falha", f.group("usuario"), f.group("ip"), detalhe, numero)
-    if s := RE_SUCESSO.search(msg):
-        return Evento(quando, host, "sucesso", s.group("usuario"), s.group("ip"), s.group("metodo"), numero)
-    if i := RE_USUARIO_INVALIDO.search(msg):
-        return Evento(quando, host, "usuario_invalido", i.group("usuario"), i.group("ip"), "", numero)
+    if f := RE_FAILED.search(msg):
+        detail = "nonexistent user" if f.group("invalid") else ""
+        return Event(when, host, "failed", f.group("user"), f.group("ip"), detail, number)
+    if a := RE_ACCEPTED.search(msg):
+        return Event(when, host, "accepted", a.group("user"), a.group("ip"), a.group("method"), number)
+    if i := RE_INVALID_USER.search(msg):
+        return Event(when, host, "invalid_user", i.group("user"), i.group("ip"), "", number)
     return None
 
 
-def ler_eventos(linhas: Iterable[str], ano: int) -> Iterator[Evento]:
-    """Lê as linhas de um log e devolve só os eventos reconhecidos, na ordem do arquivo."""
-    for n, linha in enumerate(linhas, start=1):
-        ev = interpretar_linha(linha.rstrip("\n"), ano, n)
+def read_events(lines: Iterable[str], year: int) -> Iterator[Event]:
+    """Read log lines and yield only the recognized events, in file order."""
+    for n, line in enumerate(lines, start=1):
+        ev = parse_line(line.rstrip("\n"), year, n)
         if ev:
             yield ev

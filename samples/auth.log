@@ -23,6 +23,6 @@ Dec 16 03:03:05 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 por
 Dec 16 03:03:30 web01 sshd[1300]: Failed password for deploy from 192.0.2.66 port 33004 ssh2
 Dec 16 03:03:58 web01 sshd[1301]: Accepted password for deploy from 192.0.2.66 port 33005 ssh2
 Dec 16 03:05:12 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
-Dec 16 03:06:40 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/useradd -m suporte
+Dec 16 03:06:40 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/useradd -m support
 Dec 16 09:15:02 web01 sudo:     erik : TTY=pts/0 ; PWD=/home/erik ; USER=root ; COMMAND=/usr/bin/apt update
 Dec 16 09:16:44 web01 sshd[1500]: Accepted publickey for erik from 192.0.2.10 port 50110 ssh2: ED25519 SHA256:abc123
